@@ -1,32 +1,47 @@
-
 import sympy as sp
+import numpy as np
+from scipy import stats
 
 class AlphaEngine:
-    """
-    Doctorate-level Symbolic Reasoning Engine.
-    Handles formal algebraic verification and calculus.
-    """
     def __init__(self, variable='x'):
         self.x = sp.symbols(variable)
 
+    # --- CALCULUS & ALGEBRA ---
     def verify_derivative(self, expression_str):
-        """Derives and simplifies complex transcendental functions."""
-        try:
-            expr = sp.sympify(expression_str)
-            raw_diff = sp.diff(expr, self.x)
-            optimized = sp.simplify(raw_diff)
-            
-            return {
-                "status": "SUCCESS",
-                "input": expr,
-                "derivation": raw_diff,
-                "verified_form": optimized
-            }
-        except Exception as e:
-            return {"status": "ERROR", "message": str(e)}
+        expr = sp.sympify(expression_str)
+        return sp.simplify(sp.diff(expr, self.x))
+
+    def expand_algebra(self, expression_str):
+        return sp.expand(sp.sympify(expression_str))
+
+    # --- TRIGONOMETRY ---
+    def simplify_trig(self, expression_str):
+        return sp.trigsimp(sp.sympify(expression_str))
+
+    # --- PHYSICS & QUANTUM ---
+    def schrodinger_1d(self, omega_val):
+        """Calculates energy levels: E = hbar * omega * (n + 1/2)"""
+        n, hbar, omega = sp.symbols('n hbar omega')
+        # We sympify omega_val in case it's passed as a string like 'w'
+        expr = hbar * sp.sympify(omega_val) * (n + sp.S(1)/2)
+        return expr
+
+    # --- PROBABILITY & STATISTICS ---
+    def analyze_stats(self, data):
+        data_array = np.array(data)
+        return {
+            "mean": float(np.mean(data_array)),
+            "std_dev": float(np.std(data_array))
+        }
 
 if __name__ == "__main__":
-    # Test execution: d/dx of x^2 + sin(x)
     engine = AlphaEngine()
-    result = engine.verify_derivative("x**2 + sin(x)")
-    print(f"Verified Logic: {result['verified_form']}")
+    
+    print(f"Trig: {engine.simplify_trig('sin(x)**2 + cos(x)**2')}")
+    print(f"Algebra: {engine.expand_algebra('(x+2)**3')}")
+    
+    # Physics Fix: Passing 'w' as a symbol now works
+    print(f"Quantum Energy: {engine.schrodinger_1d('w')}")
+    
+    # Stats Fix: cleaner output
+    print(f"Stats: {engine.analyze_stats([10, 20, 30, 40, 50])}")
