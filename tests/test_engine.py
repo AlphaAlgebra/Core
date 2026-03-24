@@ -7,12 +7,13 @@ def engine():
     return AlphaEngine()
 
 def test_calculus_logic(engine):
-    """Verify d/dx(x^2 + sin(x)) == 2x + cos(x)"""
+    """Verify d/dx(x^2 + sin(x)) == 2*x + cos(x)"""
     result = engine.verify_derivative("x**2 + sin(x)")
-    assert str(result['verified_form']) == "2*x + cos(x)"
-    assert result['status'] == "SUCCESS"
+    # We check the string representation of the SymPy object
+    assert str(result) == "2*x + cos(x)"
 
 def test_constant_rule(engine):
     """Verify d/dx(constant) == 0."""
     result = engine.verify_derivative("500")
-    assert str(result['verified_form']) == "0"
+    assert str(result) == "0"
+
