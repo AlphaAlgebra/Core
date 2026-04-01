@@ -1,47 +1,67 @@
-import sympy as sp
 import numpy as np
-from scipy import stats
 
-class AlphaEngine:
-    def __init__(self, variable='x'):
-        self.x = sp.symbols(variable)
+class WorldModel:
+    def __init__(self, grid):
+        self.grid = np.array(grid)
+        self.height, self.width = self.grid.shape
 
-    # --- CALCULUS & ALGEBRA ---
-    def verify_derivative(self, expression_str):
-        expr = sp.sympify(expression_str)
-        return sp.simplify(sp.diff(expr, self.x))
+    def apply_gravity(self, color_to_move=None):
+        """
+        Simulates Newton's 2nd Law (Gravity).
+        Objects fall until they hit the bottom or another object.
+        """
+        new_grid = np.zeros_like(self.grid)
+        # Identify "particles" to move (exclude background 0)
+        particles = []
+        for r in range(self.height):
+            for c in range(self.width):
+                if self.grid[r, c] != 0:
+                    if color_to_move is None or self.grid[r, c] == color_to_move:
+                        particles.append((r, c, self.grid[r, c]))
+                    else:
+                        new_grid[r, c] = self.grid[r, c]
 
-    def expand_algebra(self, expression_str):
-        return sp.expand(sp.sympify(expression_str))
+        # Sort particles by row (bottom-up) to prevent overlapping during fall
+        particles.sort(key=lambda x: x[0], reverse=True)
 
-    # --- TRIGONOMETRY ---
-    def simplify_trig(self, expression_str):
-        return sp.trigsimp(sp.sympify(expression_str))
+        for r, c, val in particles:
+            curr_r = r
+            # Newton's 1st Law Logic: Move until an external force (collision) acts
+            while curr_r + 1 < self.height and new_grid[curr_r + 1, c] == 0:
+                curr_r += 1
+            new_grid[curr_r, c] = val
+        
+        return new_grid
 
-    # --- PHYSICS & QUANTUM ---
-    def schrodinger_1d(self, omega_val):
-        """Calculates energy levels: E = hbar * omega * (n + 1/2)"""
-        n, hbar, omega = sp.symbols('n hbar omega')
-        # We sympify omega_val in case it's passed as a string like 'w'
-        expr = hbar * sp.sympify(omega_val) * (n + sp.S(1)/2)
-        return expr
+    def simulate_inertia(self, obj_coords, velocity_vector):
+        """
+        Moves a set of coordinates by (dr, dc) until a collision.
+        Discrete Newton's 1st Law.
+        """
+        dr, dc = velocity_vector
+        new_coords = []
+        for r, c in obj_coords:
+            nr, nc = r + dr, c + dc
+            # Collision Detection (Boundary check)
+            if 0 <= nr < self.height and 0 <= nc < self.width:
+                new_coords.append((nr, nc))
+            else:
+                return obj_coords # Stay put if hitting boundary
+        return new_coords
 
-    # --- PROBABILITY & STATISTICS ---
-    def analyze_stats(self, data):
-        data_array = np.array(data)
-        return {
-            "mean": float(np.mean(data_array)),
-            "std_dev": float(np.std(data_array))
-        }
+# --- EXAMPLE USAGE ---
+# A 5x5 grid with a single 'object' (color 1) at the top
+initial_grid = [
+    [0, 1, 1, 0, 0],
+    [0, 1, 1, 0, 0],
+    [0, 0, 0, 0, 0],
+    [0, 0, 0, 2, 2], # Static obstacle (color 2)
+    [0, 0, 0, 0, 0]
+]
 
-if __name__ == "__main__":
-    engine = AlphaEngine()
-    
-    print(f"Trig: {engine.simplify_trig('sin(x)**2 + cos(x)**2')}")
-    print(f"Algebra: {engine.expand_algebra('(x+2)**3')}")
-    
-    # Physics Fix: Passing 'w' as a symbol now works
-    print(f"Quantum Energy: {engine.schrodinger_1d('w')}")
-    
-    # Stats Fix: cleaner output
-    print(f"Stats: {engine.analyze_stats([10, 20, 30, 40, 50])}")
+sim = WorldModel(initial_grid)
+# Apply gravity to the blue object (1)
+final_state = sim.apply_gravity(color_to_move=1)
+
+print("Grid After Gravity Simulation:")
+print(final_state)
